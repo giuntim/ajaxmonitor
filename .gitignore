@@ -1,0 +1,24 @@
+# Credenziali locali (vedi config.h.sample)
+/config.h
+
+# PlatformIO
+.pio/
+.pioenvs/
+.piolibdeps/
+
+# Arduino IDE
+build/
+*.hex
+*.elf
+*.bin
+
+# Compilati C/C++
+*.o
+
+# Editor / OS
+.vscode/
+*~
+*.swp
+*.swo
+.DS_Store
+Thumbs.db

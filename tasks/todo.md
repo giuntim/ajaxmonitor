@@ -1,0 +1,6 @@
+- [x] Task 1: `src/sia_protocol.h` (CRC/parse/ACK) — Acceptance: CRC e ACK identici ai 6 frame reali — Verify: `make test` sezione protocollo — Files: `src/sia_protocol.h`
+- [x] Task 2: test protocollo in `test/test_all.cpp` — Acceptance: ogni frame reale ha CHECK dedicato — Verify: `make test` — Files: `test/test_all.cpp`
+- [ ] Task 3: `src/alarm_logic.h` (stato + LED) — Acceptance: semantica CL/OP/NL/allarmi/restoral/RP/guasti/timeout come da spec — Verify: `make test` sezione stato — Files: `src/alarm_logic.h`
+- [ ] Task 4: test stato/LED — Acceptance: CHECK per BB≠OP, comm-lost/restore, blink senza delay + overflow — Verify: `make test` — Files: `test/test_all.cpp`
+- [ ] Task 5: `ajaxmonitor.ino` + `platformio.ini` + `Makefile` — Acceptance: compila logica, loop senza delay, ACK solo su CRC valido — Verify: `make test` (+ `pio run` se disponibile) — Files: `ajaxmonitor.ino`, `platformio.ini`, `Makefile`
+- [ ] Task 6: verifica finale e review — Acceptance: tutti i success criteria spec — Verify: `make test` — Files: nessuno nuovo
