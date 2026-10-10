@@ -5,7 +5,10 @@ per un antifurto **Ajax Hub 2 (4G) Jeweller** sulla stessa LAN.
 
 L'Hub Ajax invia gli eventi a IP/porta TCP locali (con cifratura SIA disabilitata);
 il firmware li riceve, risponde con gli ACK corretti, mantiene lo stato
-dell'antifurto e lo mostra con due LED.
+dell'antifurto e lo mostra con due LED o con un LED a 2 colori.
+
+Tutti i dettagli del progetto sono disponibili in un [Post sul mio blog](https://mauriziogiunti.it/indicatore-di-allarme-inserito-per-antifurto-ajax).
+
 
 ## Stato dei LED
 
