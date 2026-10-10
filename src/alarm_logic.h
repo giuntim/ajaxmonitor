@@ -95,7 +95,8 @@ inline State displayState(const Status& s, uint32_t nowMs, uint32_t timeoutMs) {
 }
 
 // LED come funzione pura di (stato, nowMs): niente delay(), solo millis().
-// Lampeggi con fase on/off 50%; in COMMUNICATION_LOST i due LED sono sincronizzati.
+// Lampeggi con fase on/off 50%; in COMMUNICATION_LOST i due LED lampeggiano
+// alternati (uno acceso, l'altro spento) con la stessa frequenza.
 inline Leds computeLeds(State d, uint32_t nowMs, uint32_t blinkIntervalMs) {
   bool phase = (nowMs / blinkIntervalMs) % 2 == 0;
   switch (d) {
@@ -104,7 +105,7 @@ inline Leds computeLeds(State d, uint32_t nowMs, uint32_t blinkIntervalMs) {
     case State::ALARM: return {false, true};
     case State::ARMED:
     case State::ARMED_NIGHT: return {false, phase};
-    case State::COMMUNICATION_LOST: return {phase, phase};
+    case State::COMMUNICATION_LOST: return {phase, !phase};
   }
   return {false, false};
 }

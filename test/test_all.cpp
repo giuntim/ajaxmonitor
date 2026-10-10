@@ -134,8 +134,8 @@ static void test_comm_lost() {
   CHECK(displayState(s, 1000 + T + 1, T) == State::COMMUNICATION_LOST, "oltre 90s -> COMMUNICATION_LOST");
   Leds a = computeLeds(State::COMMUNICATION_LOST, 0, 500);
   Leds b = computeLeds(State::COMMUNICATION_LOST, 500, 500);
-  CHECK(a.greenOn && a.redOn, "comm-lost fase on entrambi");
-  CHECK(!b.greenOn && !b.redOn, "comm-lost fase off entrambi sincronizzati");
+  CHECK(a.greenOn && !a.redOn, "comm-lost: fase verde on / rosso off");
+  CHECK(!b.greenOn && b.redOn, "comm-lost: fase verde off / rosso on (alternati)");
   CHECK(s.systemArmed, "comm-lost non cancella stato reale");
   feed(s, "RP", 1000 + T + 5000);
   CHECK(displayState(s, 1000 + T + 5000, T) == State::ARMED, "ripristino -> stato reale precedente");

@@ -8,7 +8,7 @@ Tabella LED (da PROJECT.md):
 - Disinserito → verde fisso, rosso spento
 - Inserito totale/notte → verde spento, rosso lampeggiante (500 ms, `millis()`, no `delay()`)
 - Allarme attivo → verde spento, rosso fisso
-- Comunicazione persa (90 s senza frame validi) → entrambi lampeggianti sincronizzati
+- Comunicazione persa (90 s senza frame validi) → verde e rosso lampeggianti alternati
 - Boot (nessun frame ancora ricevuto) → verde lampeggiante, rosso spento; si esce al primo frame SIA valido (qualunque, anche NULL/RP) oppure per timeout → comunicazione persa
 
 Success criteria (testabili su host con g++):

@@ -19,11 +19,11 @@ Il significato dei LED deve essere:
 | Antifurto disinserito     | acceso fisso | spento       |
 | Antifurto inserito totale | spento       | lampeggiante |
 | Antifurto inserito notte  | spento       | lampeggiante |
-| Allarme attivo            | spento       | acceso fisso |
-| Comunicazione persa       | lampeggiante | lampeggiante |
+| Allarme attivo            | spento       | fisso |
+| Comunicazione persa       | lampeggiante alternato | lampeggiante alternato |
 | In attesa primo segnale   | lampeggiante | spento       |
 
-Quando la comunicazione con Ajax è persa, i due LED devono lampeggiare insieme e con la stessa frequenza.
+Quando la comunicazione con Ajax è persa, i due LED devono lampeggiare alternati (quando uno è acceso, l'altro è spento) e con la stessa frequenza.
 
 ## HARDWARE
 
@@ -298,7 +298,7 @@ LED verde → lampeggiante
 LED rosso → lampeggiante
 ```
 
-I due LED devono essere sincronizzati.
+I due LED devono lampeggiare alternati (quando uno è acceso, l'altro è spento) e con la stessa frequenza.
 
 Quando arriva un nuovo messaggio SIA valido:
 
