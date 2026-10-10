@@ -28,6 +28,9 @@ dell'antifurto e lo mostra con due LED.
 - WeMos D1 / D1 mini (ESP8266) + 2 LED con resistenze da 220 Ω.
 - Schema completo dei collegamenti: [WIRING.md](WIRING.md) (verde su D5, rosso su D6).
 
+![Wiring](https://mauriziogiunti.it/bl-content/uploads/pages/b3efa66a5e05adc838342b169ea32b87/Schema-Ajax-Monitor-jpg.jpg)
+
+
 ## Configurazione
 
 ```sh
