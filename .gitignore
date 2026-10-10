@@ -1,10 +1,11 @@
 # Credenziali locali (vedi config.h.sample)
 /config.h
 
-# PlatformIO
+# Dev tools
 .pio/
 .pioenvs/
 .piolibdeps/
+.opencode
 
 # Arduino IDE
 build/
