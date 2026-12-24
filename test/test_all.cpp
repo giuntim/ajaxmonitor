@@ -149,12 +149,46 @@ static void test_comm_lost() {
   CHECK(displayState(nb, T + 1, T) == State::COMMUNICATION_LOST, "timeout senza frame -> COMM_LOST");
 }
 
+static void test_riavvio_e_ripristino() {
+  using namespace alarm;
+  const uint32_t T = 90000, R = 180000;
+  Status s;
+  feed(s, "CL", 1000);
+  CHECK(!shouldRestart(s, 1000 + T + 1, T, R), "appena in errore: nessun riavvio");
+  CHECK(!shouldRestart(s, 1000 + T + R, T, R), "errore da 3 min esatti: ancora nessun riavvio");
+  CHECK(shouldRestart(s, 1000 + T + R + 1, T, R), "errore da oltre 3 min -> riavvio");
+  feed(s, "RP", 1000 + T + R);
+  CHECK(!shouldRestart(s, 1000 + T + R + 1, T, R), "frame valido annulla il riavvio");
+  Status o; o.lastCommMs = 0xFFFFFF00u;
+  CHECK(!shouldRestart(o, 0x100u, T, R), "riavvio: overflow millis() gestito");
+  CHECK(shouldRestart(o, 0xFFFFFF00u + T + R + 1, T, R), "riavvio dopo overflow");
+
+  // Lo stato reale sopravvive al riavvio per tutte le combinazioni.
+  for (int i = 0; i < 8; ++i) {
+    Status a; a.systemArmed = i & 1; a.alarmActive = i & 2; a.nightMode = i & 4;
+    a.gotFirstFrame = true;
+    Status b;
+    CHECK(unpackStatus(packStatus(a), b), "stato salvato riconosciuto");
+    CHECK(b.systemArmed == a.systemArmed && b.alarmActive == a.alarmActive && b.nightMode == a.nightMode,
+          "stato ripristinato identico");
+    CHECK(!b.gotFirstFrame, "dopo il riavvio si riparte da BOOT");
+  }
+  Status n;
+  for (uint32_t w : {0u, 0xFFFFFFFFu, 0xDEADBEEFu, packStatus(s) ^ 0x8u, packStatus(s) ^ 0x100u})
+    CHECK(!unpackStatus(w, n) && !n.systemArmed && !n.alarmActive, "RTC non valida ignorata");
+  Status r;
+  CHECK(unpackStatus(packStatus(s), r), "ripristino armato");
+  feed(r, "", 500);
+  CHECK(displayState(r, 500, T) == State::ARMED, "armato prima del riavvio -> ARMED al primo heartbeat, non verde");
+}
+
 int main() {
   test_crc_e_len();
   test_frame_reali_e_ack();
   test_parser_eventi();
   test_stati();
   test_comm_lost();
+  test_riavvio_e_ripristino();
   printf(checks && !failures ? "OK: %d checks passati\n" : "KO: %d failures su %d checks\n", failures ? failures : checks, checks);
   return failures ? 1 : 0;
 }

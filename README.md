@@ -24,6 +24,9 @@ Tutti i dettagli del progetto sono disponibili in un [Post sul mio blog](https:/
   alternati). Al primo frame valido si torna allo stato reale, mai cancellato.
 - Al boot il verde lampeggia finché non arriva il primo segnale (qualunque frame
   valido, anche `NULL`/`RP`) oppure scade il timeout.
+- Dopo altri 3 minuti in comunicazione persa la scheda si riavvia e ripete la
+  ricerca del WiFi (anche se il WiFi funziona ma l'Hub non trasmette). Lo stato
+  dell'antifurto viene conservato; dopo il riavvio il verde lampeggia come al boot.
 - Tutti i lampeggi usano `millis()`, mai `delay()`.
 
 ## Hardware
@@ -92,7 +95,7 @@ Nelle impostazioni di monitoraggio SIA dell'Hub:
 La logica (protocollo + stati + LED) è in header puri (`src/`) e testata su host:
 
 ```sh
-make test   # g++, 97 checks: frame reali, ACK, stati, timeout, lampeggi
+make test   # g++, 134 checks: frame reali, ACK, stati, timeout, lampeggi
 ```
 
 ## Struttura

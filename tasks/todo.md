@@ -1,6 +1,8 @@
 - [x] Task 1: `src/sia_protocol.h` (CRC/parse/ACK) — Acceptance: CRC e ACK identici ai 6 frame reali — Verify: `make test` sezione protocollo — Files: `src/sia_protocol.h`
 - [x] Task 2: test protocollo in `test/test_all.cpp` — Acceptance: ogni frame reale ha CHECK dedicato — Verify: `make test` — Files: `test/test_all.cpp`
-- [ ] Task 3: `src/alarm_logic.h` (stato + LED) — Acceptance: semantica CL/OP/NL/allarmi/restoral/RP/guasti/timeout come da spec — Verify: `make test` sezione stato — Files: `src/alarm_logic.h`
-- [ ] Task 4: test stato/LED — Acceptance: CHECK per BB≠OP, comm-lost/restore, blink senza delay + overflow — Verify: `make test` — Files: `test/test_all.cpp`
-- [ ] Task 5: `ajaxmonitor.ino` + `platformio.ini` + `Makefile` — Acceptance: compila logica, loop senza delay, ACK solo su CRC valido — Verify: `make test` (+ `pio run` se disponibile) — Files: `ajaxmonitor.ino`, `platformio.ini`, `Makefile`
+- [x] Task 3: `src/alarm_logic.h` (stato + LED) — Acceptance: semantica CL/OP/NL/allarmi/restoral/RP/guasti/timeout come da spec — Verify: `make test` sezione stato — Files: `src/alarm_logic.h`
+- [x] Task 4: test stato/LED — Acceptance: CHECK per BB≠OP, comm-lost/restore, blink senza delay + overflow — Verify: `make test` — Files: `test/test_all.cpp`
+- [x] Task 5: `ajaxmonitor.ino` + `platformio.ini` + `Makefile` — Acceptance: compila logica, loop senza delay (tranne brevi pause nell'attesa del WiFi), ACK solo su CRC valido ed evento parsabile — Verify: `make test` (+ `pio run` se disponibile) — Files: `ajaxmonitor.ino`, `platformio.ini`, `Makefile`
 - [ ] Task 6: verifica finale e review — Acceptance: tutti i success criteria spec — Verify: `make test` — Files: nessuno nuovo
+- [x] Task 7: recupero dopo caduta WiFi — Acceptance: riavvio dopo 3 min in `COMMUNICATION_LOST`, stato conservato, riconnessione non interrotta — Verify: `make test` — Files: `src/alarm_logic.h`, `ajaxmonitor.ino`, `test/test_all.cpp`
+- [ ] Task 8: prova di Task 7 sulla scheda — Acceptance: router spento 1 min → recupero senza riavvio; spento oltre 5 min → riavvio e recupero, stato inserito mantenuto — Verify: log seriale

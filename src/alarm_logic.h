@@ -94,6 +94,32 @@ inline State displayState(const Status& s, uint32_t nowMs, uint32_t timeoutMs) {
   return State::DISARMED;
 }
 
+// true se la comunicazione e` persa da oltre restartDelayMs (cioe` dopo il timeout):
+// ultima risorsa per ripartire con una nuova ricerca del WiFi.
+inline bool shouldRestart(const Status& s, uint32_t nowMs, uint32_t timeoutMs, uint32_t restartDelayMs) {
+  return (uint32_t)(nowMs - s.lastCommMs) > timeoutMs + restartDelayMs;
+}
+
+// Stato reale in una parola da 32 bit, per conservarlo nella RTC durante il riavvio:
+// firma (24 bit) + flag negati (4 bit) + flag (4 bit).
+const uint32_t SAVED_MAGIC = 0x41A5C3;
+
+inline uint32_t packStatus(const Status& s) {
+  uint32_t flags = (s.systemArmed ? 1u : 0u) | (s.alarmActive ? 2u : 0u) | (s.nightMode ? 4u : 0u);
+  return (SAVED_MAGIC << 8) | ((~flags & 0xFu) << 4) | flags;
+}
+
+// Ritorna false (senza toccare s) se la parola non e` uno stato salvato valido.
+// gotFirstFrame non viene ripristinato: si riparte da BOOT fino al primo frame.
+inline bool unpackStatus(uint32_t word, Status& s) {
+  uint32_t flags = word & 0xFu;
+  if ((word >> 8) != SAVED_MAGIC || flags > 7u || ((word >> 4) & 0xFu) != (~flags & 0xFu)) return false;
+  s.systemArmed = (flags & 1u) != 0;
+  s.alarmActive = (flags & 2u) != 0;
+  s.nightMode = (flags & 4u) != 0;
+  return true;
+}
+
 // LED come funzione pura di (stato, nowMs): niente delay(), solo millis().
 // Lampeggi con fase on/off 50%; in COMMUNICATION_LOST i due LED lampeggiano
 // alternati (uno acceso, l'altro spento) con la stessa frequenza.

@@ -44,6 +44,8 @@ Frame: `\n` + CRC (4 hex) + LEN (4 hex) + payload + `\r`. The CRC is CRC-16/ARC 
 - `BOOT` and `COMMUNICATION_LOST` are derived in `displayState()` and never overwrite the real state.
 - Every valid frame refreshes `lastCommMs`, including `NULL`, `RP`, troubles and unknown codes.
 - Code classification is deliberately asymmetric: unknown codes ending in `A` (except `AA`) count as alarms, but restorals are an explicit list with no generic fallback, because a false restoral would hide a real alarm.
+- After 3 minutes in `COMMUNICATION_LOST` the board restarts (`restartIfStuck()`). The real state is carried across in RTC memory; without that an armed system would show as disarmed. New fields in `alarm::Status` that must survive go in `packStatus`/`unpackStatus`.
+- Do not call `WiFi.reconnect()` in a tight loop: it aborts the attempt in progress.
 - Compare times by unsigned subtraction so `millis()` overflow is handled. Blinking uses `millis()`, never `delay()`.
 - Outside `setGreenLed()`/`setRedLed()`, no code should depend on LED polarity.
 

@@ -33,6 +33,9 @@
 #define ARM_BLINK_INTERVAL 500       // ms, lampeggio rosso ad antifurto inserito
 #define COMM_BLINK_INTERVAL 500      // ms, entrambi i LED in COMMUNICATION_LOST (sincronizzati)
 #define COMMUNICATION_TIMEOUT 90000  // ms senza frame validi -> comunicazione persa
+#define RESTART_DELAY 180000         // ms in comunicazione persa -> riavvio della scheda
+#define WIFI_RETRY_INTERVAL 30000    // ms tra due tentativi di riconnessione WiFi
+#define RTC_STATUS_OFFSET 32         // parola RTC per lo stato (le prime 32 sono usate dall'OTA)
 // ------------------------------------
 
 WiFiServer siaServer(LISTEN_PORT);
@@ -67,6 +70,27 @@ void updateLeds() {
   alarm::Leds out = alarm::computeLeds(d, (uint32_t)millis(), interval);
   setGreenLed(out.greenOn);
   setRedLed(out.redOn);
+}
+
+// Riavvia la scheda se la comunicazione e` persa da troppo tempo. Lo stato reale
+// passa per la RTC: senza, un impianto inserito risulterebbe disinserito (verde).
+void restartIfStuck() {
+  if (!alarm::shouldRestart(alarmStatus, (uint32_t)millis(), COMMUNICATION_TIMEOUT, RESTART_DELAY)) return;
+  Serial.println("[SYS] comunicazione persa da troppo tempo, riavvio");
+  uint32_t saved = alarm::packStatus(alarmStatus);
+  ESP.rtcUserMemoryWrite(RTC_STATUS_OFFSET, &saved, sizeof(saved));
+  Serial.flush();
+  ESP.restart();
+}
+
+// Recupera lo stato salvato da restartIfStuck() e lo cancella: vale per un solo riavvio.
+void restoreStatus() {
+  uint32_t saved = 0;
+  if (!ESP.rtcUserMemoryRead(RTC_STATUS_OFFSET, &saved, sizeof(saved))) return;
+  if (!alarm::unpackStatus(saved, alarmStatus)) return;
+  Serial.printf("[SYS] stato ripristinato: armed=%d alarm=%d\n", alarmStatus.systemArmed, alarmStatus.alarmActive);
+  saved = 0;
+  ESP.rtcUserMemoryWrite(RTC_STATUS_OFFSET, &saved, sizeof(saved));
 }
 
 #if !USE_DHCP
@@ -128,6 +152,7 @@ void setup() {
   setGreenLed(false);
   setRedLed(false);
 
+  restoreStatus();
   alarmStatus.lastCommMs = (uint32_t)millis();  // boot: BOOT (verde lampeggiante) fino al primo frame
 
   WiFi.mode(WIFI_STA);
@@ -137,8 +162,9 @@ void setup() {
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
   Serial.printf("[WiFi] connessione a %s...\n", WIFI_SSID);
   while (WiFi.status() != WL_CONNECTED) {
-    delay(500);
-    Serial.print(".");
+    updateLeds();
+    restartIfStuck();
+    delay(50);
   }
   Serial.printf("\n[WiFi] connesso, IP=%s porta=%d\n", WiFi.localIP().toString().c_str(), LISTEN_PORT);
   siaServer.begin();
@@ -146,16 +172,39 @@ void setup() {
 }
 
 void loop() {
-  // Riconnessione WiFi (non bloccante oltre il singolo tentativo).
+  static bool wifiDown = false;
+  static uint32_t lastRetryMs = 0;
+
+  updateLeds();
+  restartIfStuck();
+
+  // Riconnessione WiFi. reconnect() interrompe il tentativo in corso: va richiamato
+  // di rado, altrimenti la connessione non fa mai in tempo a completarsi.
   if (WiFi.status() != WL_CONNECTED) {
-    Serial.println("[WiFi] disconnesso, riconnessione...");
-    WiFi.reconnect();
-    delay(1000);
-    updateLeds();
+    uint32_t now = (uint32_t)millis();
+    if (!wifiDown) {
+      wifiDown = true;
+      lastRetryMs = now;  // il primo tentativo lo fa da solo l'SDK (auto-reconnect)
+      siaClient.stop();   // il socket non sopravvive alla caduta del WiFi
+      rxBuffer.clear();
+      Serial.println("[WiFi] disconnesso, attendo la riconnessione...");
+    } else if ((uint32_t)(now - lastRetryMs) > WIFI_RETRY_INTERVAL) {
+      lastRetryMs = now;
+      Serial.println("[WiFi] nuovo tentativo di riconnessione");
+      WiFi.reconnect();
+    }
+    delay(10);
     return;
   }
+  if (wifiDown) {
+    wifiDown = false;
+    Serial.printf("[WiFi] riconnesso, IP=%s\n", WiFi.localIP().toString().c_str());
+  }
 
-  if (!siaClient || !siaClient.connected()) {
+  // Un nuovo client sostituisce quello attuale: se l'Hub si riconnette, il vecchio
+  // socket puo` risultare "connesso" per sempre e bloccare la ricezione.
+  if (!siaClient || !siaClient.connected() || (siaServer.hasClient() && !siaClient.available())) {
+    siaClient.stop();
     siaClient = siaServer.available();
     if (siaClient) {
       rxBuffer.clear();
@@ -187,6 +236,4 @@ void loop() {
       }
     }
   }
-
-  updateLeds();
 }
