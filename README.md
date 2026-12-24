@@ -106,5 +106,5 @@ test/test_all.cpp  → unit test host
 tasks/             → spec, piano, task list
 PROJECT.md         → requisiti originali (italiano)
 WIRING.md          → schema collegamenti (inglese)
-LICENSE.md          → Licenza (MIT)
+LICENCE.md         → Licenza (MIT)
 ```
