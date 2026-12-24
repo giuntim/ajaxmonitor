@@ -28,15 +28,14 @@ Success criteria (testabili su host con g++):
 ## Commands
 - Test logica: `make test` (compila `test/test_all.cpp` con g++ e lo esegue)
 - Build firmware ESP8266: `pio run` (richiede PlatformIO + core ESP8266)
-- Check rapido protocollo: `python3 tools/check_crc.py` (opzionale, solo debug)
 
 ## Project Structure
 ```
-src/ajaxmonitor.ino      → setup()/loop(), WiFi, TCP server, LED fisici, log seriale
-src/config.h             → credenziali WiFi locali (ignorato da git, vedi config.h.sample)
-src/config.h.sample      → template versionato per config.h
+ajaxmonitor.ino      → setup()/loop(), WiFi, TCP server, LED fisici, log seriale
+config.h             → credenziali WiFi, porta e rete locali (ignorato da git)
+config.h.sample      → template versionato per config.h
 src/sia_protocol.h   → CRC-16/ARC, parse frame, parse evento, build ACK (no Arduino)
-src/alarm_logic.h    → enum AlarmState, AlarmStatus, applySiaCode, computeLeds (no Arduino)
+src/alarm_logic.h    → alarm::State, alarm::Status, applyCode, displayState, computeLeds (no Arduino)
 platformio.ini       → build ESP8266 (Arduino framework)
 Makefile             → target `test`
 test/test_all.cpp    → test host (frame reali PROJECT.md + state machine + LED)
@@ -46,15 +45,15 @@ tasks/todo.md        → task checklist
 ```
 
 ## Code Style
-- `#define` di configurazione in testa a `ajaxmonitor.ino` (pin, active-low, intervalli, WiFi, porta).
+- `#define` di configurazione in testa a `ajaxmonitor.ino` (pin, active-low, intervalli, timeout); WiFi, porta e indirizzi IP in `config.h`.
 - Astrazione LED: `setGreenLed(bool)/setRedLed(bool)` con flag `*_ACTIVE_LOW`; il resto del codice non conosce la logica elettrica.
-- Stato separato: `systemArmed` + `alarmActive` (+ `nightMode`); `COMMUNICATION_LOST` solo display, mai cancella lo stato reale.
-- Funzioni piccole, niente `delay()` nel loop; buffer TCP accumulato fino a `\r`.
+- Stato separato: `systemArmed` + `alarmActive` (+ `nightMode`); `BOOT` e `COMMUNICATION_LOST` solo display, mai cancellano lo stato reale.
+- Funzioni piccole, niente `delay()` per LED e protocollo (usato solo nell'attesa di connessione/riconnessione WiFi); buffer TCP accumulato fino a `\r`.
 ```cpp
 #define GREEN_LED_PIN D5
 #define GREEN_LED_ACTIVE_LOW false
 void setGreenLed(bool on) {
-  digitalWrite(GREEN_LED_PIN, on ^ GREEN_LED_ACTIVE_LOW ? HIGH : LOW);
+  digitalWrite(GREEN_LED_PIN, (on ^ GREEN_LED_ACTIVE_LOW) ? HIGH : LOW);
 }
 ```
 
@@ -65,7 +64,7 @@ void setGreenLed(bool on) {
 - Convenzione: ogni comportamento PROJECT.md ha almeno un CHECK dedicato e nominato.
 
 ## Boundaries
-- Always: rispondere ACK solo a frame con CRC valido; aggiornare `lastCommunicationMillis` su OGNI frame valido (NULL/RP compresi); non usare `delay()`.
+- Always: rispondere ACK solo a frame con CRC valido ed evento parsabile; aggiornare `lastCommMs` su OGNI frame valido (NULL/RP compresi); non usare `delay()` fuori dall'attesa WiFi.
 - Ask first: cambio porta TCP default, aggiunta dipendenze (es. WiFiManager), OTA, MQTT/Home Assistant.
 - Never: committare `config.h` o password reali (il file e` in `.gitignore`, usare `config.h.sample` come template); modificare la semantica LED di PROJECT.md; trattare `BB` come `OP`; far uscire `COMMUNICATION_LOST` cancellando lo stato reale.
 
@@ -74,7 +73,6 @@ void setGreenLed(bool on) {
 2. CRC = CRC-16/ARC (poly 0xA001, init 0x0000) calcolato sul payload — verificato su tutti e 6 i frame reali.
 3. ACK: `"ACK"<seq>R0L0#<acct>[#<acct>]` se l'incoming contiene `[#`, altrimenti `[]`; poi CRC+LEN+framing.
 4. `OP` azzera anche `alarmActive` (disinserimento chiude l'allarme); `CL`/`NL` non toccano `alarmActive`; restorals non toccano `systemArmed`.
-5. Guasti `AT/AR/YX/YZ` (+ altri `X*`/`Y*`): solo log, nessun cambio stato/display.
-6. Fallback generici: secondo carattere `A` → allarme; secondo carattere `R` (dopo i casi precedenti) → restoral. `ARMED` e `NIGHT` distinti internamente (`ARMED_NIGHT`), stesso LED.
-7. Pin default `D5`/`D6`, porta TCP default `10000` (in `config.h`), rete in DHCP di default (`USE_DHCP 1`) oppure IP statico (`STATIC_IP/NETMASK/GATEWAY/DNS`); WiFi/credenziali da `config.h` (non versionato, vedi `config.h.sample`).
-→ Correggimi ora o procedo con queste.
+5. Guasti `AT/AR/YX/YZ`: solo log, nessun cambio stato/display. Anche i codici sconosciuti non cambiano lo stato (aggiornano solo il timestamp).
+6. Fallback generico solo per gli allarmi: secondo carattere `A` (escluso `AA`) → allarme. I restoral sono solo quelli noti (`BB/FJ/PR/TR/UR/BR/FR/HR`), senza fallback: un falso ripristino nasconderebbe un allarme reale. `ARMED` e `NIGHT` distinti internamente (`ARMED_NIGHT`), stesso LED.
+7. Pin default `D5`/`D6`, porta TCP default `8125` (in `config.h`), IP statico di default (`USE_DHCP 0`, con `STATIC_IP/NETMASK/GATEWAY/DNS`) oppure DHCP (`USE_DHCP 1`, con reservation: l'Hub deve conoscere l'IP); se l'IP statico non è valido si ripiega su DHCP; WiFi/credenziali da `config.h` (non versionato, vedi `config.h.sample`).

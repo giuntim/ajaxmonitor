@@ -50,5 +50,4 @@ Frame: `\n` + CRC (4 hex) + LEN (4 hex) + payload + `\r`. The CRC is CRC-16/ARC 
 ## Docs
 
 - `PROJECT.md` holds the original requirements, including the authoritative LED semantics. `tasks/spec.md` lists boundaries: ask before changing the default TCP port or adding dependencies, OTA or MQTT/Home Assistant.
-- `tasks/spec.md` is partly out of date: it places the sketch and config in `src/`, mentions a nonexistent `tools/check_crc.py`, gives 10000 as the default port (the sample uses 8125), and describes a generic restoral fallback the code intentionally omits. Trust the code on these points.
 - Code comments, log messages, test names and most docs are in Italian (`WIRING.md` and `AGENTS.md` are in English).
